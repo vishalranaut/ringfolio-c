@@ -19,5 +19,16 @@ int main() {
   }
   ring.data[98 % SLOTS][8] ^= 1;
   assert(latest(&ring, out) == 98);
+
+  // Replace the corrupted newest slot. A torn retry must preserve the
+  // older payload, and the next successful append must be recoverable.
+  memset(v, 17, sizeof v);
+  assert(!append(&ring, v, SLOT));
+  assert(latest(&ring, out) == 98 && out[0] == 98);
+  assert(append(&ring, v, SLOT + 1));
+  assert(latest(&ring, out) == 99 && !memcmp(out, v, PAYLOAD));
+  Ring saved = ring;
+  assert(!append(&ring, NULL, SLOT + 1));
+  assert(!memcmp(&ring, &saved, sizeof ring));
   return 0;
 }
